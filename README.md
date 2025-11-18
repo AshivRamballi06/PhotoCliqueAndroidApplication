@@ -193,3 +193,22 @@ The app demonstrates strong design discipline, technical depth, and adherence to
 git clone https://github.com/<your-username>/PhotoClique.git
 cd PhotoClique
 ---
+2. Open in Android Studio
+
+Open Android Studio Ladybug or newer
+
+Select Open an existing project
+
+Choose the cloned folder
+
+3. Configure Firebase
+
+Place your google-services.json file into the /app module.
+
+Ensure Firebase Authentication & Realtime Database are enabled in the Firebase console.
+
+4. Run the App
+
+Select a device or emulator
+
+Click Run ▶ to install and launch PhotoClique.
