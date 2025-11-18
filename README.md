@@ -11,10 +11,10 @@ St10257954 Krisha Gandhi
 [https://github.com/VCPTA/bca3-prog7314-part-2-submission-ST10282017.git](https://github.com/VCPTA/bca3-prog7314-poe-submission-ST10282017.git)
 ---
 ## PhotoClique app demonstration (YouTube)
+[
 
 
-
-https://youtu.be/82XO8ODTl_Y
+https://youtu.be/82XO8ODTl_Y](https://youtu.be/PwwuDIKBUv8)
 
 Video Highlights:
 - Creating an album and generating a join code  
