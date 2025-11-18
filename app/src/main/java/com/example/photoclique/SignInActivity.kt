@@ -14,20 +14,36 @@ import com.google.android.gms.common.api.ApiException
 import com.google.firebase.auth.*
 import com.google.firebase.database.FirebaseDatabase
 
+/**
+ * SignInActivity
+ *
+ * Handles:
+ * - Email/password sign-in
+ * - Google sign-in
+ * - Biometric (fingerprint) sign-in using stored encrypted password
+ * - Password reset
+ */
 class SignInActivity : AppCompatActivity() {
 
+    // Firebase Auth instance
     private lateinit var auth: FirebaseAuth
+
+    // Google sign-in client
     private lateinit var gClient: GoogleSignInClient
 
+    // UI views
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
     private lateinit var btnSignIn: Button
     private lateinit var btnFingerprintSignIn: Button
     private lateinit var progressBar: ProgressBar
 
+    // Keystore alias used for biometric cryptography
     private val BIOMETRIC_KEY_NAME = "photoclique_biometric_key"
 
-    // --- Google Sign-In launcher (from old code) ---
+    // Google Sign-In launcher
+    // Uses Activity Result API to handle Google sign-in intent result
+    /** (Firebase, n.d) */
     private val googleLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -51,6 +67,8 @@ class SignInActivity : AppCompatActivity() {
                 "Google sign-in failed: code=$code",
                 Toast.LENGTH_LONG
             ).show()
+
+            // More detailed messages for common error codes
             when (code) {
                 7 -> Toast.makeText(
                     this,
@@ -91,19 +109,24 @@ class SignInActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Sets up UI, Firebase auth, Google sign-in, and click listeners.
+     */
+    /**(Softacom Information , 2024)*/
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_sign_in)
 
         auth = FirebaseAuth.getInstance()
 
-        // --- Configure Google Sign-In (from old code) ---
+        // --- Configure Google Sign-In ---
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(getString(R.string.default_web_client_id))
+            .requestIdToken(getString(R.string.default_web_client_id)) // from google-services.json
             .requestEmail()
             .build()
         gClient = GoogleSignIn.getClient(this, gso)
 
+        // Bind UI views
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
         btnSignIn = findViewById(R.id.btnSignIn)
@@ -115,12 +138,12 @@ class SignInActivity : AppCompatActivity() {
             signInWithEmailPassword()
         }
 
-        // Go to create account
+        // Go to create account screen
         findViewById<TextView>(R.id.tvCreateAccount).setOnClickListener {
             startActivity(Intent(this, CreateAccount::class.java))
         }
 
-        // Forgot password
+        // Forgot password: sends Firebase reset email
         findViewById<TextView>(R.id.tvForgotPassword)?.setOnClickListener {
             val email = etEmail.text.toString().trim()
             if (email.isEmpty()) {
@@ -145,7 +168,7 @@ class SignInActivity : AppCompatActivity() {
             }
         }
 
-        // --- Google Sign-In Button (from old code) ---
+        // Google Sign-In Button
         val btnGoogle = findViewById<Button>(R.id.btnGoogle)
         btnGoogle.setOnClickListener {
             // Optional: sign out cached account so user can choose each time
@@ -154,13 +177,16 @@ class SignInActivity : AppCompatActivity() {
             }
         }
 
-        // Fingerprint sign in – require email typed & matching stored biometric entry
+        // Fingerprint sign-in – requires typed email & previously enrolled biometric
         btnFingerprintSignIn.setOnClickListener {
             startBiometricLogin()
         }
     }
 
-    // Collect from EditTexts & validate
+    /**
+     * Reads email & password from EditTexts and validates them
+     * before proceeding with sign-in.
+     */
     private fun signInWithEmailPassword() {
         val email = etEmail.text.toString().trim()
         val password = etPassword.text.toString().trim()
@@ -179,20 +205,28 @@ class SignInActivity : AppCompatActivity() {
         signInWithCredentials(email, password)
     }
 
-    // Shared sign-in logic used by normal + biometric flows
+    /**
+     * Shared sign-in logic used by:
+     * - normal email/password sign-in
+     * - biometric sign-in (decrypted password)
+     *
+     * On success, it verifies that a UserAccounts profile exists.
+     */
     private fun signInWithCredentials(email: String, password: String) {
+        // Show loading state
         progressBar.visibility = View.VISIBLE
         btnSignIn.isEnabled = false
         btnFingerprintSignIn.isEnabled = false
 
         auth.signInWithEmailAndPassword(email, password)
             .addOnCompleteListener { task ->
+                // Restore UI state
                 progressBar.visibility = View.GONE
                 btnSignIn.isEnabled = true
                 btnFingerprintSignIn.isEnabled = true
 
                 if (task.isSuccessful) {
-                    // After successful sign-in, verify user exists in UserAccounts
+                    // After successful sign-in, verify user exists in Realtime DB
                     verifyProfileOrBlock {
                         Toast.makeText(this, "Signed in ✅", Toast.LENGTH_SHORT).show()
                         goHome()
@@ -207,10 +241,16 @@ class SignInActivity : AppCompatActivity() {
             }
     }
 
+    /**
+     * Starts the biometric login flow:
+     * - Requires the user to type the email first
+     * - Loads encrypted password for that email (if stored)
+     * - Shows BiometricPrompt to decrypt and then calls signInWithCredentials
+     */
     private fun startBiometricLogin() {
         val typedEmail = etEmail.text.toString().trim()
 
-        // Require email to be typed
+        // Require email to be typed so we know which stored password to use
         if (typedEmail.isEmpty()) {
             Toast.makeText(
                 this,
@@ -220,7 +260,7 @@ class SignInActivity : AppCompatActivity() {
             return
         }
 
-        // Load the encrypted password for THIS email
+        // Load encrypted password wrapper for THIS email
         val wrapper = BiometricStorage.load(this, typedEmail)
         if (wrapper == null) {
             Toast.makeText(
@@ -231,22 +271,24 @@ class SignInActivity : AppCompatActivity() {
             return
         }
 
-        // Prepare cipher for decryption using the stored IV
+        // Prepare cipher for decryption using stored IV
         val cipher = BiometricCryptographyManager.getCipherForDecryption(
             BIOMETRIC_KEY_NAME,
             wrapper.initializationVector
         )
         val cryptoObject = BiometricPrompt.CryptoObject(cipher)
 
+        // Create BiometricPrompt with success callback
         val biometricPrompt = BiometricPromptUtils.createBiometricPrompt(
             activity = this
         ) { result ->
             val authCipher = result.cryptoObject?.cipher
             if (authCipher != null) {
+                // Decrypt password using cipher tied to successful biometric auth
                 val password =
                     BiometricCryptographyManager.decryptData(wrapper, authCipher)
 
-                // Use typed email + decrypted password
+                // Use typed email + decrypted password to sign in
                 signInWithCredentials(typedEmail, password)
             } else {
                 Toast.makeText(
@@ -257,15 +299,18 @@ class SignInActivity : AppCompatActivity() {
             }
         }
 
+        // Configure and show the biometric prompt UI
         val promptInfo = BiometricPromptUtils.createPromptInfoForLogin(this)
         biometricPrompt.authenticate(promptInfo, cryptoObject)
     }
 
-    // ---------- GOOGLE SIGN-IN HELPERS (from old code) ----------
+    // Google sign-n helpers
 
     /**
      * Verifies that the signed-in Firebase user also exists in the Realtime Database
-     * under UserAccounts/<uid>. If not, sign out and block access.
+     * under /UserAccounts/<uid>. If not, signs out and blocks access.
+     *
+     * @param onAllowed callback to run if profile exists (defaults to goHome()).
      */
     private fun verifyProfileOrBlock(onAllowed: () -> Unit = { goHome() }) {
         val user = FirebaseAuth.getInstance().currentUser
@@ -283,6 +328,7 @@ class SignInActivity : AppCompatActivity() {
                 if (snap.exists()) {
                     onAllowed()
                 } else {
+                    // If no profile node, block access and sign out
                     FirebaseAuth.getInstance().signOut()
                     gClient.signOut()
                     Toast.makeText(
@@ -293,6 +339,7 @@ class SignInActivity : AppCompatActivity() {
                 }
             }
             .addOnFailureListener { e ->
+                // On error, also sign out and block
                 FirebaseAuth.getInstance().signOut()
                 gClient.signOut()
                 Toast.makeText(
@@ -304,13 +351,14 @@ class SignInActivity : AppCompatActivity() {
     }
 
     /**
-     * Authenticates the Google user with Firebase using the provided ID token
-     * and then checks the Realtime Database profile.
+     * Authenticates the Google user with Firebase using the provided ID token,
+     * then checks the Realtime Database profile.
      */
     private fun firebaseAuthWithGoogle(idToken: String) {
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         FirebaseAuth.getInstance().signInWithCredential(credential)
             .addOnSuccessListener {
+                // After Firebase sign-in, confirm that a UserAccounts profile exists
                 verifyProfileOrBlock()
             }
             .addOnFailureListener { e ->
@@ -323,10 +371,18 @@ class SignInActivity : AppCompatActivity() {
     }
 
     /**
-     * Navigates to the HomePage activity and closes the sign-in screen.
+     * Navigates to the HomePage activity and finishes this sign-in screen
+     * so the user can't go back to it via back button.
      */
     private fun goHome() {
         startActivity(Intent(this, HomePage::class.java))
         finish()
     }
 }
+//References
+//Firebase, n.d. Authenticate with Google on Android. [Online]
+//Available at: https://firebase.google.com/docs/auth/android/google-signin
+//[Accessed 26 September 2025].
+//Softacom Information , 2024. How To Use The Firebase API To Add, Read, and Delete Data In A Realtime Document-Oriented Database. [Online]
+//Available at: https://blogs.embarcadero.com/how-to-use-the-firebase-api-to-add-read-and-delete-data-in-a-realtime-document-oriented-database/
+//[Accessed 26 September 2025].

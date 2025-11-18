@@ -12,17 +12,24 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 
+/**
+ * Settings screen for:
+ * - Viewing & editing profile (name)
+ * - Managing biometric (fingerprint) sign-in
+ * - Support / Privacy info
+ * - Sign-out
+ */
 class SettingsActivity : AppCompatActivity() {
 
-    // Firebase
+    // Firebase auth + Realtime DB references
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val db by lazy { FirebaseDatabase.getInstance().reference }
 
-    // UI
+    // UI labels
     private lateinit var tvUserName: TextView
     private lateinit var tvUserEmail: TextView
 
-    // Biometric key name
+    // Alias for the AES key stored in Android Keystore for biometrics
     private val BIOMETRIC_KEY_NAME = "photoclique_biometric_key"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,27 +39,27 @@ class SettingsActivity : AppCompatActivity() {
         tvUserName = findViewById(R.id.tvUserName)
         tvUserEmail = findViewById(R.id.tvUserEmail)
 
-        // Load name + surname + email from Firebase
+        // Load user's name & email from Firebase
         loadProfile()
 
-        // Edit profile
+        // Button: edit display name / surname
         findViewById<Button>(R.id.btnEditProfile)?.setOnClickListener {
             showEditProfileDialog()
         }
 
-        // Biometrics
+        // Button: enable/disable biometric sign-in
         val btnBiometrics = findViewById<Button>(R.id.btnBiometrics)
         updateBiometricsButtonText(btnBiometrics)
         btnBiometrics.setOnClickListener {
             onBiometricsClicked(btnBiometrics)
         }
 
-        // Language placeholder
+        // Button: change language (placeholder implementation)
         findViewById<Button>(R.id.btnLanguage).setOnClickListener {
             showComingSoon("Change Language")
         }
 
-        // Support / Privacy / Rate
+        // Buttons: support / privacy / rate
         findViewById<Button>(R.id.btnSupport).setOnClickListener {
             showSupportDialog()
         }
@@ -63,16 +70,19 @@ class SettingsActivity : AppCompatActivity() {
             showComingSoon("Rate us on the App Store")
         }
 
-        // Sign out
+        // Button: sign out and go back to LandingPage
         findViewById<Button>(R.id.btnSignOut).setOnClickListener {
             signOut()
         }
     }
 
-    // ------------------------
     //  PROFILE
-    // ------------------------
 
+    /**
+     * Loads the user's email and name from Firebase:
+     * - Email from FirebaseAuth
+     * - userName + userSurname from /UserAccounts/{uid}
+     */
     private fun loadProfile() {
         val u = auth.currentUser ?: return
         tvUserEmail.text = u.email ?: ""
@@ -86,21 +96,28 @@ class SettingsActivity : AppCompatActivity() {
                     .getValue(String::class.java)
                     .orEmpty()
 
+                // Combine first + last, ignoring blanks
                 tvUserName.text = listOf(first, last)
                     .filter { it.isNotBlank() }
                     .joinToString(" ")
             }
             .addOnFailureListener {
+                // Fallback if DB read fails
                 tvUserName.text = "User"
             }
     }
 
+    /**
+     * Pops up a dialog to edit user's first name and surname.
+     * Saves changes to /UserAccounts/{uid}.
+     */
     private fun showEditProfileDialog() {
         val u = auth.currentUser ?: run {
             Toast.makeText(this, "Please sign in", Toast.LENGTH_LONG).show()
             return
         }
 
+        // Simple vertical container with two EditTexts
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 12, 24, 0)
@@ -116,6 +133,7 @@ class SettingsActivity : AppCompatActivity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
         }
 
+        // Pre-fill with current name if available
         val currentName = tvUserName.text.toString()
         val parts = currentName.split(" ")
         if (parts.isNotEmpty()) etFirst.setText(parts.first())
@@ -141,6 +159,7 @@ class SettingsActivity : AppCompatActivity() {
                     return@setPositiveButton
                 }
 
+                // Update name fields in Realtime Database
                 db.child("UserAccounts").child(u.uid)
                     .updateChildren(
                         mapOf(
@@ -169,6 +188,9 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Generic "coming soon" dialog used by placeholder features.
+     */
     private fun showComingSoon(feature: String) {
         AlertDialog.Builder(this)
             .setTitle(feature)
@@ -177,6 +199,10 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Simple support dialog showing a URL.
+     * (You could later replace this with an email intent or help center.)
+     */
     private fun showSupportDialog() {
         AlertDialog.Builder(this)
             .setTitle("Support Center")
@@ -185,6 +211,10 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Shows a static sample privacy policy.
+     * (You can replace with full policy text or a webview later.)
+     */
     private fun showPrivacyDialog() {
         val text = """
             Photo Clique Privacy Policy (Sample)
@@ -203,9 +233,14 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Signs out from Firebase (and Google, if used), shows a toast,
+     * and sends the user back to LandingPage.
+     */
     private fun signOut() {
         auth.signOut()
 
+        // Also sign out from Google if this was a Google sign-in
         try {
             com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(
                 this,
@@ -221,9 +256,7 @@ class SettingsActivity : AppCompatActivity() {
         finish()
     }
 
-    // ------------------------
     //  BIOMETRICS
-    // ------------------------
 
     /**
      * Returns true if this user has a password provider (email/password account).
@@ -235,6 +268,11 @@ class SettingsActivity : AppCompatActivity() {
         return user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID } // "password"
     }
 
+    /**
+     * True if the account is Google-only:
+     * - providerData includes "google.com"
+     * - and does NOT include email/password provider ("password")
+     */
     private fun isGoogleOnlyAccount(): Boolean {
         val user = auth.currentUser ?: return false
         val providers = user.providerData.map { it.providerId }.toSet()
@@ -243,6 +281,12 @@ class SettingsActivity : AppCompatActivity() {
         return hasGoogle && !hasEmailPassword
     }
 
+    /**
+     * Sets the biometrics button text based on:
+     * - whether user is signed in
+     * - whether they are Google-only
+     * - whether biometrics are already configured
+     */
     private fun updateBiometricsButtonText(button: Button) {
         val email = auth.currentUser?.email
         if (email.isNullOrBlank()) {
@@ -251,7 +295,7 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
 
-        // 🔒 Block Google-only accounts from using biometrics
+        // Block Google-only accounts from using biometrics
         if (isGoogleOnlyAccount()) {
             button.text = "Biometrics not available for Google sign-in"
             button.isEnabled = false
@@ -265,6 +309,11 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Handles clicks on the biometrics button:
+     * - If already configured → disable & clear stored encrypted password
+     * - If not configured → start enrollment flow
+     */
     private fun onBiometricsClicked(button: Button) {
         val email = auth.currentUser?.email
         if (email.isNullOrBlank()) {
@@ -272,7 +321,7 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
 
-        // If somehow clickable, still protect against Google-only
+        // Double-check: biometrics is not allowed for Google-only accounts
         if (isGoogleOnlyAccount()) {
             Toast.makeText(
                 this,
@@ -282,6 +331,7 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
 
+        // Already configured → disable
         if (BiometricStorage.isConfigured(this, email)) {
             BiometricStorage.clear(this, email)
             Toast.makeText(
@@ -291,10 +341,15 @@ class SettingsActivity : AppCompatActivity() {
             ).show()
             updateBiometricsButtonText(button)
         } else {
+            // Not configured → start enrollment
             startEnableBiometricsFlow(button, email)
         }
     }
 
+    /**
+     * Checks whether the device can actually authenticate with biometrics or
+     * device credentials (PIN, pattern, etc.).
+     */
     private fun canAuthenticateWithBiometrics(): Boolean {
         val biometricManager = BiometricManager.from(this)
         val authenticators =
@@ -305,7 +360,11 @@ class SettingsActivity : AppCompatActivity() {
                 BiometricManager.BIOMETRIC_SUCCESS
     }
 
-
+    /**
+     * Entry point for enabling biometric sign-in:
+     * - Ensures the device has biometrics available/enrolled
+     * - Then asks user to verify their existing password
+     */
     private fun startEnableBiometricsFlow(button: Button, email: String) {
         if (!canAuthenticateWithBiometrics()) {
             Toast.makeText(
@@ -321,7 +380,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /**
-     * Ask for their current password, reauthenticate, then enroll biometrics.
+     * Ask for their current password, re-authenticate the user,
+     * then continue to biometric enrollment if password is correct.
      */
     private fun promptVerifyExistingPassword(button: Button, email: String) {
         val user = auth.currentUser
@@ -355,6 +415,7 @@ class SettingsActivity : AppCompatActivity() {
                     return@setPositiveButton
                 }
 
+                // Re-authenticate with email/password before saving it
                 val credential = EmailAuthProvider.getCredential(email, password)
                 user.reauthenticate(credential)
                     .addOnSuccessListener {
@@ -371,23 +432,37 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Shows the biometric prompt to encrypt and store the user's password.
+     *
+     * Flow:
+     * - Get cipher for ENCRYPT_MODE from BiometricCryptographyManager
+     * - Show BiometricPrompt with CryptoObject
+     * - On success, encrypt the password and save it in BiometricStorage
+     */
     private fun showBiometricPromptForEnrollment(
         email: String,
         password: String,
         button: Button
     ) {
+        // Cipher configured for encryption with our keystore key
         val cipher =
             BiometricCryptographyManager.getCipherForEncryption(BIOMETRIC_KEY_NAME)
         val cryptoObject = BiometricPrompt.CryptoObject(cipher)
 
+        // Create BiometricPrompt with success callback
         val biometricPrompt = BiometricPromptUtils.createBiometricPrompt(
             activity = this
         ) { result ->
             val authCipher = result.cryptoObject?.cipher
             if (authCipher != null) {
+                // Encrypt the password using the authenticated cipher
                 val wrapper =
                     BiometricCryptographyManager.encryptData(password, authCipher)
+
+                // Save encrypted data + IV in shared prefs
                 BiometricStorage.save(this, email, wrapper)
+
                 Toast.makeText(
                     this,
                     "Fingerprint sign-in enabled for $email",
@@ -403,6 +478,7 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        // Standard prompt info (title, subtitle, etc.)
         val promptInfo = BiometricPromptUtils.createPromptInfoForEnrollment(this)
         biometricPrompt.authenticate(promptInfo, cryptoObject)
     }
