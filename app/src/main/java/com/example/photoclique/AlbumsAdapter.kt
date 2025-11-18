@@ -16,9 +16,6 @@ import androidx.recyclerview.widget.RecyclerView
  *  - The album name
  *  - The album description
  *  - A button or clickable area to open the album
- *
- * @param items A mutable list of Album objects to display
- * @param onViewAlbum Callback triggered when a user clicks "View" on an album
  */
 class AlbumsAdapter(
     private val items: MutableList<Album>,
