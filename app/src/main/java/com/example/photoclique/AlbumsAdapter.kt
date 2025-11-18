@@ -78,8 +78,6 @@ class AlbumsAdapter(
 
     /**
      * Replaces the adapter’s data with a new list of albums and refreshes the view.
-     *
-     * @param newItems The new list of albums to display
      */
     fun replaceAll(newItems: List<Album>) {
         items.clear()
