@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#000000"
+    android:padding="16dp">
+
+    <!-- Settings button -->
+    <ImageButton
+        android:id="@+id/btnSettings"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@android:drawable/ic_menu_preferences" />
+
+    <!-- Logo -->
+    <ImageView
+        android:id="@+id/logo"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:src="@drawable/photocliquelogo_landing"
+        android:layout_gravity="center_horizontal"
+        android:adjustViewBounds="true"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp" />
+
+    <!-- Host label -->
+    <TextView
+        android:id="@+id/tvHostLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Album Host"
+        android:textColor="@android:color/white"
+        android:textStyle="bold"
+        android:textSize="18sp"
+        android:layout_gravity="center_horizontal" />
+
+    <!-- Album title -->
+    <TextView
+        android:id="@+id/tvAlbumTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Album Title"
+        android:textColor="#C92121"
+        android:textStyle="bold"
+        android:textSize="22sp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="8dp" />
+
+    <!-- RecyclerView fills remaining space and scrolls -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerImages"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Empty state text -->
+    <TextView
+        android:id="@+id/tvEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="No photos yet"
+        android:textAlignment="center"
+        android:textColor="#88FFFFFF"
+        android:padding="12dp"
+        android:visibility="gone" />
+
+    <!-- Action buttons at the bottom -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginTop="16dp">
+
+        <Button
+            android:id="@+id/btnInvite"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Invite people"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/btnAddImages"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Add Images"
+            android:textAllCaps="false"
+            android:layout_marginTop="10dp" />
+
+        <Button
+            android:id="@+id/btnViewActivity"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="View activity"
+            android:textAllCaps="false"
+            android:layout_marginTop="10dp" />
+    </LinearLayout>
+
+</LinearLayout>
