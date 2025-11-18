@@ -13,9 +13,10 @@ import androidx.core.content.ContextCompat
 import com.example.photoclique.HomePage
 import com.example.photoclique.R
 
+/*(Gaur, 2025)*/
 object NotificationHelper {
 
-    // High-importance channel → heads-up banner + notification panel
+    // High-importance channel to heads-up banner + notification panel
     const val CHANNEL_ID_ALBUM_ACTIVITY = "album_activity_channel_v2"
     private const val CHANNEL_NAME = "Album activity"
     private const val CHANNEL_DESC =
@@ -102,3 +103,9 @@ object NotificationHelper {
         NotificationManagerCompat.from(context).notify(notificationId, builder.build())
     }
 }
+//References
+//Gaur, A., 2025. How FCM Push Notifications Work Internally in Android. [Online]
+//Available at: https://medium.com/@anandgaur2207/how-fcm-push-notifications-work-internally-in-android-0ba8165cf369
+//[Accessed 15 November 2025].
+
+
