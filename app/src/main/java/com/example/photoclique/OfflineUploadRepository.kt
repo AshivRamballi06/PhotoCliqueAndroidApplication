@@ -5,22 +5,42 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * Repository that manages offline image uploads.
+ *
+ * Responsibilities:
+ * - Queue uploads in a local Room table (PendingUploadEntity)
+ * - Later drain the queue and push items to Firebase
+ * - Log album activity for each successful upload
+ */
 class OfflineUploadRepository(
     private val dao: PendingUploadDao,
     private val api: FirebaseRestService,
     @Suppress("unused") private val appContext: Context
 ) {
-    /** Queue one upload item locally. */
+
+    /**
+     * Adds one pending upload item to the local queue.
+     *
+     * Runs on Dispatchers.IO since it's a DB write.
+     */
     suspend fun enqueue(entity: PendingUploadEntity) = withContext(Dispatchers.IO) {
         dao.insert(entity)
     }
 
-    /** Push queued items to Firebase; delete each on success. Safe to call often. */
+    /**
+     * Attempts to upload all queued items to Firebase and
+     * deletes each item from the queue on success.
+     *
+     * - Safe to call multiple times (idempotent in practice).
+     * - If any item fails to upload, it is left in the DB so that
+     *   WorkManager can retry later.
+     */
     suspend fun drainQueue() = withContext(Dispatchers.IO) {
         val items = dao.getAll()
         for (item in items) {
             try {
-                // 1) upload image
+                // 1) Upload image to Firebase
                 val now = System.currentTimeMillis()
                 val imageId = now.toString()
                 api.putImage(
@@ -36,7 +56,7 @@ class OfflineUploadRepository(
                     )
                 )
 
-                // 2) log activity
+                // 2) Log an "upload" activity event for this album
                 api.putActivity(
                     albumId = item.albumId,
                     eventId = "ev_$now",
@@ -50,10 +70,11 @@ class OfflineUploadRepository(
                     )
                 )
 
-                // 3) remove from local queue
+                // 3) Remove from local queue once both calls succeed
                 dao.delete(item)
             } catch (_: Exception) {
-                // leave it; WorkManager will retry later
+                // On failure, leave the item in the queue
+                // WorkManager / drainQueue will try again later
             }
         }
     }

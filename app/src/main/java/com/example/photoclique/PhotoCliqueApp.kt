@@ -26,7 +26,7 @@ class PhotoCliqueApp : Application() {
         }
         AppCompatDelegate.setApplicationLocales(locales)
 
-        // 👉 Force Room DB + tables to be created and opened
+        //  Force Room DB + tables to be created and opened
         appScope.launch {
             val db = AppDatabase.get(applicationContext)
             // This query will open the DB and ensure `pending_uploads` is actually created
