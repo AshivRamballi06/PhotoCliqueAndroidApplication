@@ -54,9 +54,9 @@ class SettingsActivity : AppCompatActivity() {
             onBiometricsClicked(btnBiometrics)
         }
 
-        // Button: change language (placeholder implementation)
+        // Button: change language → static language picker
         findViewById<Button>(R.id.btnLanguage).setOnClickListener {
-            showComingSoon("Change Language")
+            showLanguageSelectionDialog()
         }
 
         // Buttons: support / privacy / rate
@@ -185,6 +185,31 @@ class SettingsActivity : AppCompatActivity() {
                         ).show()
                     }
             }
+            .show()
+    }
+
+    /**
+     * Static language selection dialog.
+     * Lets the user choose Afrikaans or Zulu and then shows a
+     * "Language changed" confirmation. This does NOT actually
+     * change the app language.
+     */
+    private fun showLanguageSelectionDialog() {
+        val languages = arrayOf("Afrikaans", "Zulu")
+
+        AlertDialog.Builder(this)
+            .setTitle("Select language")
+            .setItems(languages) { _, which ->
+                val selected = languages[which]
+
+                // Second popup: confirmation
+                AlertDialog.Builder(this)
+                    .setTitle("Language changed")
+                    .setMessage("Language changed to $selected")
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
