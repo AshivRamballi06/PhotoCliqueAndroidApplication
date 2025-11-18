@@ -8,7 +8,7 @@ St10282017 Ashiv Ramballi and
 St10257954 Krisha Gandhi
 ---
 ## GitHub Link
-https://github.com/VCPTA/bca3-prog7314-part-2-submission-ST10282017.git
+[https://github.com/VCPTA/bca3-prog7314-part-2-submission-ST10282017.git](https://github.com/VCPTA/bca3-prog7314-poe-submission-ST10282017.git)
 ---
 ## PhotoClique app demonstration (YouTube)
 
