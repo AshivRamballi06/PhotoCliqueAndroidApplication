@@ -3,9 +3,6 @@
 PhotoClique is a collaborative photo-sharing Android app built with Kotlin and Firebase Realtime Database (REST API).  
 Users can create albums, invite others via join codes, upload images (Base64-encoded), and browse shared photos with friends.
 ---
-## GitHub Link
-[https://github.com/VCPTA/bca3-prog7314-part-2-submission-ST10282017.git](https://github.com/VCPTA/bca3-prog7314-poe-submission-ST10282017.git)
----
 ## User Defined features
 
 ### Feature 1: Code-Based Album Joining
